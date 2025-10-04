@@ -1,0 +1,41 @@
+mkdir -p .github/workflows
+cat > .github/workflows/ci.yml << 'EOF'
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Foundry & deps
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.foundry/cache
+            lib
+          key: foundry-${{ runner.os }}-${{ hashFiles('foundry.toml', 'foundry.lock') }}
+          restore-keys: |
+            foundry-${{ runner.os }}-
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: nightly
+      - name: Install deps
+        run: forge install --no-commit
+      - name: Run tests
+        run: forge test --gas-report
+
+  slither:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Slither
+        uses: crytic/slither-action@v0.4.0
+        with:
+          node-version: 20
+          fail-on: low
+          slither-args: --ignore-compile
+EOF
